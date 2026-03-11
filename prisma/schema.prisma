@@ -1,0 +1,185 @@
+// ─── ส่วนที่ 1: Generator ───
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+// ─── ส่วนที่ 2: Datasource ───
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── ส่วนที่ 3: Models ───
+// นิยามตาราง (1 model = 1 table)
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  role         Role          @default(user)
+  banned       Boolean?      @default(false)
+  banReason     String?
+  banExpires    DateTime?
+  departmentId String?
+  department   Department?   @relation(fields: [departmentId], references: [id])
+  requests     RequestLog[]
+  approvals    RequestLog[]  @relation("ApprovedBy")
+  auditLogs    AuditLog[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  posts     Post[]                          // Relation: 1 User มีหลาย Posts
+
+  @@index([email])
+  @@index([departmentId])
+
+  sessions Session[]
+  accounts Account[]
+
+  @@map("user")                             // ตั้งชื่อตารางใน DB เป็น "user"
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  userId    String                          // Foreign Key
+
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("post")
+}
+
+enum Role {
+  user
+  admin
+  employee
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique
+  users     User[]
+  assets    Asset[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Asset {
+  id           String       @id @default(cuid())
+  name         String
+  description  String?
+  serialNumber String       @unique
+  status       AssetStatus  @default(AVAILABLE)
+  departmentId String
+  department   Department   @relation(fields: [departmentId], references: [id])
+  metadata     Json?        @db.JsonB
+  requests     RequestLog[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([status])
+  @@index([departmentId])
+  @@index([name])
+}
+
+enum AssetStatus {
+  AVAILABLE
+  IN_USE
+  MAINTENANCE
+  RETIRED
+}
+
+model RequestLog {
+  id           String        @id @default(cuid())
+  status       RequestStatus @default(PENDING)
+  reason       String
+  userId       String
+  user         User          @relation(fields: [userId], references: [id])
+  assetId      String
+  asset        Asset         @relation(fields: [assetId], references: [id])
+  approvedById String?
+  approvedBy   User?         @relation("ApprovedBy", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([status])
+  @@index([userId])
+  @@index([assetId])
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String
+  details   Json?    @db.JsonB
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// ==========================================
+// Better Auth Core Schema
+// ==========================================
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  idToken               String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("account")
+}
+
+
+model Verification {
+  id         String    @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@map("verification")
+}

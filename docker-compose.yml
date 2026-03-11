@@ -1,0 +1,22 @@
+networks:
+  app-network:
+    driver: bridge
+
+services:
+  app:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_BETTER_AUTH_URL: ${NEXT_PUBLIC_BETTER_AUTH_URL}
+        BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+        DATABASE_URL: ${DATABASE_URL}
+    container_name: assetflow-app
+    ports:
+      - "7300:3000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql://neondb_owner:npg_M4kJL3zxZery@ep-lively-violet-a1vbzs42-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=verify-full&channel_binding=require"
+    networks:
+      - app-network

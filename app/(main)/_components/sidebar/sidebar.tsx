@@ -1,0 +1,99 @@
+"use client"
+
+import { NavItem } from "@/app/(main)/_components/sidebar/nav-item"
+import { NavSection } from "@/app/(main)/_components/sidebar/nav-section"
+import { bottomNavItems, sidebarData } from "@/app/(main)/_components/sidebar/sidebar-data"
+import { cn } from "@/lib/utils"
+import { LibraryBig, PanelLeft, PanelLeftClose } from "lucide-react"
+import Link from "next/link"
+
+import { useSession } from "@/lib/auth-client"
+
+import useCollapseStore from "@/stores/useCollapseStore"
+
+
+
+interface SidebarProps {
+    className?: string
+}
+
+export function Sidebar({ className }: SidebarProps) {
+  //  const [collapsed, setCollapsed] = useState(false)
+  const collapsed = useCollapseStore((state: { sidebarCollapsed: boolean }) => state.sidebarCollapsed)
+  const toggleCollapse = useCollapseStore((state: { toggleSidebarCollapse: () => void }) => state.toggleSidebarCollapse)
+
+    // ดึงข้อมูล session เพื่อเช็ค role ของผู้ใช้
+    const { data: session } = useSession()
+    const  userRoles = ((session?.user as { role?: string })?.role || "user").split(",").map((r) => r.trim()) // สมมติว่า role ถูกเก็บเป็น string แยกด้วย comma เช่น "admin,editor"
+
+
+    // กรอง section ที่ผู้ใช้มีสิทธิ์เห็น รองรับ multiple roles
+    const filteredSections = sidebarData.filter(
+        (section) => !section.allowedRoles || section.allowedRoles.some((r) => userRoles.includes(r))
+    )
+    
+    return (
+        <aside
+            className={cn(
+                "flex h-screen flex-col border-r border-border bg-background transition-all duration-300 overflow-hidden",
+                collapsed ? "w-13" : "w-64",
+                className
+            )}
+        >
+            {/* Header: Logo + Collapse Toggle */}
+            <div
+                className={cn(
+                    "flex h-14 shrink-0 items-center border-b border-border",
+                    collapsed ? "justify-center px-2" : "justify-between px-4"
+                )}
+            >
+                {!collapsed && (
+                    <Link href="/dashboard" className="flex items-center gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-green-600 to-green-400 shadow-md">
+                            <LibraryBig className="h-4 w-4 text-white" />
+                        </div>
+                        <span className="text-lg font-bold tracking-tight text-foreground">
+                            AssetFlow
+                        </span>
+                    </Link>
+                )}
+                <button
+                    onClick={() => toggleCollapse()}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                    aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                >
+                    {collapsed ? (
+                        <PanelLeft className="h-4 w-4" />
+                    ) : (
+                        <PanelLeftClose className="h-4 w-4" />
+                    )}
+                </button>
+            </div>
+
+            {/* Main Navigation */}
+            <div className="flex-1 overflow-y-auto">
+                <div className={cn("py-4", collapsed ? "px-1" : "px-3")}>
+                    <div className="space-y-2">
+                        {filteredSections.map((section, index) => (
+                            <NavSection
+                                key={index}
+                                section={section}
+                                collapsed={collapsed}
+                                defaultOpen={true}
+                            />
+                        ))}
+                    </div>
+
+                    {/* Bottom Navigation */}
+                    <div className="mt-6 border-t border-border pt-4">
+                        <nav className="space-y-1">
+                            {bottomNavItems.map((item) => (
+                                <NavItem key={item.href} item={item} collapsed={collapsed} />
+                            ))}
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    )
+}

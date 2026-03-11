@@ -1,0 +1,27 @@
+//export const dynamic = "force-dynamic"
+// ปรับเป็น force-dynamic เพื่อให้หน้า Dashboard สามารถแสดงข้อมูลที่อัปเดตแบบเรียลไทม์ได้ โดยไม่ต้องรอการสร้างหน้าใหม่ทุกครั้งที่มีการเปลี่ยนแปลงข้อมูล
+// export const revalidate = 60
+
+
+import DashboardContent from "@/app/(main)/dashboard/DashboardContent"
+import { Metadata } from "next"
+
+export const metadata: Metadata = {
+    title: "Dashboard | Asset Flow",
+    description:
+        "แดชบอร์ด AI Native App — ศูนย์กลางการจัดการระบบ AI ครบวงจร ดูสถิติการใช้งาน, จัดการ Knowledge Base, AI Chat และตั้งค่าระบบทั้งหมดได้ในที่เดียว",
+    keywords: [
+        "Dashboard",
+        "แดชบอร์ด",
+        "AI Native App",
+        "ศูนย์กลางการจัดการ",
+        "Knowledge Base",
+        "AI Chat",
+        "สถิติการใช้งาน",
+        "ระบบจัดการ AI",
+    ],
+}
+
+export default function DashboardPage() {
+    return <DashboardContent />
+}
